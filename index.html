@@ -89,7 +89,7 @@ canvas{max-height:280px}
 .cc.first{border:3px solid var(--o);background:var(--soft)}
 .rk{position:absolute;top:10px;left:10px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:var(--y);color:var(--ink);border:2px solid #fff}
 .cc.first .rk{background:var(--o);color:#fff;width:48px;height:48px;font-size:24px}
-.mets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.mets{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;text-align:center}
 .mets div{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:6px 2px}
 .mets b{display:block;font-size:16px;color:var(--o)}.mets span{font-size:11px;color:var(--mut)}
 #auth{position:fixed;inset:0;background:#fff;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
@@ -200,7 +200,7 @@ const td=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYea
 const curMonth=()=>td().slice(0,7);
 const configured=!/YOUR-/.test(SUPABASE_URL+SUPABASE_KEY);
 const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-let S={contents:[],tasks:[],notes:[]},notesOk=true,nf='all',noteColor='yellow',seenSet=new Set(),seenReady=false,wg='type',pm='all',PR=[],ME=null,view='dash',calM=new Date(),charts=[],cf='all',mv=curMonth(),tpf='all',tpv='all',fsel=null,fTmp={},pfv='all',hpf='all',tm='eng',tmpImg='',tmpPfs=[],pendStory=[],tmpLinks=[],storyId=null,storyBack='dash',storyUrls=[],lbI=0,lbZ=1,chan=null,tmr=null;
+let S={contents:[],tasks:[],notes:[]},notesOk=true,nf='all',noteColor='yellow',seenSet=new Set(),seenReady=false,wg='type',pm='all',PR=[],ME=null,view='dash',calM=new Date(),charts=[],cf='all',mv=curMonth(),am=curMonth(),tpf='all',tpv='all',fsel=null,fTmp={},pfv='all',hpf='all',tm='eng',tmpImg='',tmpPfs=[],pendStory=[],tmpLinks=[],storyId=null,storyBack='dash',storyUrls=[],lbI=0,lbZ=1,chan=null,tmr=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const isAdmin=()=>!!ME&&ME.role==='admin';
@@ -231,8 +231,11 @@ const pfIcons=c=>c.pfs.length?`<span class="pic">${c.pfs.map(p=>ic(p,20)).join('
 const num=v=>+v||0;
 const engOf=s=>num(s.likes)+num(s.cmt)+num(s.shr);
 const rateOf=s=>num(s.reach)?engOf(s)/num(s.reach)*100:0;
-function entries(pf='all',tp='all'){const o=[];S.contents.forEach(c=>{if(tp!=='all'&&c.type!==tp)return;PF.forEach(p=>{const s=c.stats[p];if((pf==='all'||pf===p)&&s&&(num(s.reach)||engOf(s)||num(s.clk)))o.push({c,pf:p,s})})});return o}
-function agg(list){const t={reach:0,likes:0,cmt:0,shr:0,clk:0};list.forEach(e=>{for(const k in t)t[k]+=num(e.s[k])});t.eng=t.likes+t.cmt+t.shr;t.rate=t.reach?t.eng/t.reach*100:0;return t}
+function entries(pf='all',tp='all',mo='all'){const o=[];S.contents.forEach(c=>{if(tp!=='all'&&c.type!==tp)return;if(mo!=='all'&&monthKey(c)!==mo)return;PF.forEach(p=>{const s=c.stats[p];if((pf==='all'||pf===p)&&s&&(num(s.reach)||engOf(s)||num(s.clk)||num(s.fol)))o.push({c,pf:p,s})})});return o}
+function agg(list){const t={reach:0,likes:0,cmt:0,shr:0,clk:0,fol:0};list.forEach(e=>{for(const k in t)t[k]+=num(e.s[k])});t.eng=t.likes+t.cmt+t.shr;t.rate=t.reach?t.eng/t.reach*100:0;return t}
+function monthTabs(){
+ const ms=[...new Set(entries('all','all').filter(e=>e.c.date).map(e=>monthKey(e.c)).concat(curMonth()))].sort();
+ return`<div class="mrow" role="group" aria-label="เลือกเดือน"><button class="chip ${am==='all'?'on':''}" onclick="am='all';render()">ทุกเดือน</button>${ms.map(k=>`<button class="chip ${am===k?'on':''}" onclick="am='${k}';render()">${mLabel(k)}</button>`).join('')}</div>`}
 function pfTabs(){return`<div class="row" style="margin-bottom:16px"><button class="chip ${pfv==='all'?'on':''}" onclick="pfv='all';render()">ทุกแพลตฟอร์ม</button>${PF.map(p=>`<button class="chip ${pfv===p?'on':''}" onclick="pfv='${p}';render()"><span class="pic" style="vertical-align:middle">${ic(p,16)}</span> ${p}</button>`).join('')}<select aria-label="ประเภทคอนเทนต์" style="margin-left:auto" onchange="tpv=this.value;render()"><option value="all">ทุกประเภท</option>${CTY.map(([k,l])=>`<option value="${k}" ${tpv===k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 
 /* ============ ชั้นข้อมูล (Supabase) ============ */
@@ -256,7 +259,7 @@ async function commit(t,o,after){if(await put(t,o)){await loadAll();render();if(
 function onChange(){clearTimeout(tmr);tmr=setTimeout(async()=>{await loadAll();pendBadge();navBadges();const a=document.activeElement;if(a&&$('#app').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;render()},500)}
 
 /* ============ UI พื้นฐาน ============ */
-document.querySelectorAll('aside .nav').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='dash')mv=curMonth();document.querySelectorAll('aside .nav').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('aside .nav').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='dash')mv=curMonth();if(view==='feedback'||view==='ins')am=curMonth();document.querySelectorAll('aside .nav').forEach(x=>x.classList.toggle('on',x===b));render()});
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
 const closeM=()=>$('#modal').classList.remove('on');
 const openM=h=>{$('#sheet').innerHTML=h;$('#modal').classList.add('on')};
@@ -560,33 +563,33 @@ function fPick(v){fsel=v?+v:null;drawFb()}
 function setFb(p,k,v){(fTmp[p]=fTmp[p]||{})[k]=num(v)}
 function drawFb(){const box=$('#f_form');if(!box)return;const c=S.contents.find(x=>x.id===fsel);if(!c){box.innerHTML='';return}
  fTmp=JSON.parse(JSON.stringify(c.stats||{}));
- box.innerHTML=`<div class="grid" style="gap:10px;margin-top:12px">${PF.map(p=>{const s=fTmp[p]||{};return`<div class="card" style="padding:10px"><b style="display:flex;align-items:center;gap:8px">${ic(p,22)}${p}</b><div class="statgrid">${[['reach','Reach'],['likes','ไลก์'],['cmt','คอมเมนต์'],['shr','แชร์'],['clk','คลิก']].map(([k,l])=>`<div><label>${l}</label><input type="number" min="0" value="${num(s[k])||''}" oninput="setFb('${p}','${k}',this.value)"></div>`).join('')}</div></div>`}).join('')}
+ box.innerHTML=`<div class="grid" style="gap:10px;margin-top:12px">${PF.map(p=>{const s=fTmp[p]||{};return`<div class="card" style="padding:10px"><b style="display:flex;align-items:center;gap:8px">${ic(p,22)}${p}</b><div class="statgrid">${[['reach','Reach'],['likes','ไลก์'],['cmt','คอมเมนต์'],['shr','แชร์'],['clk','คลิก'],['fol','ผู้ติดตามใหม่']].map(([k,l])=>`<div><label>${l}</label><input type="number" min="0" value="${num(s[k])||''}" oninput="setFb('${p}','${k}',this.value)"></div>`).join('')}</div></div>`}).join('')}
  <div class="row"><button class="btn" onclick="saveFb()">บันทึกผลตอบรับ</button><span class="sub" style="margin:0">กรอกเฉพาะแพลตฟอร์มที่โพสต์ เว้นว่างได้</span></div></div>`}
 async function saveFb(){const c=S.contents.find(x=>x.id===fsel);if(!c)return;
- c.stats=fTmp;PF.forEach(p=>{const s=fTmp[p];if(s&&(num(s.reach)||engOf(s)||num(s.clk))&&!c.pfs.includes(p))c.pfs.push(p)});c.pfs=PF.filter(p=>c.pfs.includes(p));
+ c.stats=fTmp;PF.forEach(p=>{const s=fTmp[p];if(s&&(num(s.reach)||engOf(s)||num(s.clk)||num(s.fol))&&!c.pfs.includes(p))c.pfs.push(p)});c.pfs=PF.filter(p=>c.pfs.includes(p));
  if(await put('contents',c)){fsel=null;await loadAll();render();toast('บันทึกผลตอบรับแล้ว')}}
 function feedback(){
- const E=entries(pfv,tpv),A=agg(E),ids=new Set(entries().map(e=>e.c.id)),posted=S.contents.filter(c=>c.status==='posted'||c.id===fsel),miss=S.contents.filter(c=>c.status==='posted'&&!ids.has(c.id)).length;
+ const E=entries(pfv,tpv,am),A=agg(E),ids=new Set(entries().map(e=>e.c.id)),cur=curMonth(),posted=S.contents.filter(c=>(c.status==='posted'&&monthKey(c)===cur)||c.id===fsel),miss=S.contents.filter(c=>c.status==='posted'&&(am==='all'||monthKey(c)===am)&&!ids.has(c.id)).length;
  return head('ผลตอบรับ','บันทึกตัวเลขหลังโพสต์ของแต่ละโปรเจกต์ แล้วดูผลแยกตามแพลตฟอร์มและประเภท')+
- `<div class="card" style="margin-bottom:16px"><h3>บันทึกผลตอบรับ</h3>${posted.length?`<label for="f_c">เลือกโปรเจกต์ (แสดงเฉพาะที่สถานะ "โพสต์แล้ว")</label><select id="f_c" style="width:100%" onchange="fPick(this.value)"><option value="">เลือกคอนเทนต์...</option>${posted.map(c=>`<option value="${c.id}" ${fsel===c.id?'selected':''}>${esc(c.title)}${c.type?' ('+tyName(c.type)+')':''}${ids.has(c.id)?' - มีผลแล้ว':''}</option>`).join('')}</select><div id="f_form"></div>`:'<p class="sub" style="margin:0">ยังไม่มีคอนเทนต์ที่สถานะ "โพสต์แล้ว" เปลี่ยนสถานะที่การ์ดคอนเทนต์ก่อน แล้วกลับมากรอกผลที่นี่</p>'}</div>`+
- (miss?`<div class="ins">มี ${miss} คอนเทนต์ที่โพสต์แล้วแต่ยังไม่ได้กรอกผลตอบรับ</div>`:'')+pfTabs()+
- `<div class="grid kpis"><div class="kpi"><b>${fmt(A.reach)}</b><span>Reach รวม</span></div><div class="kpi"><b>${fmt(A.eng)}</b><span>ปฏิสัมพันธ์รวม (ไลก์ คอมเมนต์ แชร์)</span></div><div class="kpi"><b>${A.rate.toFixed(1)}%</b><span>Engagement rate</span></div><div class="kpi"><b>${fmt(A.clk)}</b><span>คลิกรวม</span></div></div>
+ `<div class="card" style="margin-bottom:16px"><h3>บันทึกผลตอบรับ</h3>${posted.length?`<label for="f_c">เลือกโปรเจกต์ (แสดงเฉพาะที่โพสต์แล้วของเดือนนี้: ${mLong(cur)})</label><select id="f_c" style="width:100%" onchange="fPick(this.value)"><option value="">เลือกคอนเทนต์...</option>${posted.map(c=>`<option value="${c.id}" ${fsel===c.id?'selected':''}>${esc(c.title)}${c.type?' ('+tyName(c.type)+')':''}${c.date?' ['+c.date+']':''}${ids.has(c.id)?' - มีผลแล้ว':''}</option>`).join('')}</select><div id="f_form"></div>`:'<p class="sub" style="margin:0">ยังไม่มีคอนเทนต์ที่โพสต์แล้วในเดือนนี้ (ต้องตั้งสถานะ "โพสต์แล้ว" และใส่วันที่โพสต์เป็นเดือนนี้) แก้ที่การ์ดคอนเทนต์ก่อน แล้วกลับมากรอกผลที่นี่</p>'}</div>`+
+ (miss?`<div class="ins">มี ${miss} คอนเทนต์ที่โพสต์แล้วแต่ยังไม่ได้กรอกผลตอบรับ</div>`:'')+monthTabs()+pfTabs()+
+ `<div class="grid kpis"><div class="kpi"><b>${fmt(A.reach)}</b><span>Reach รวม</span></div><div class="kpi"><b>${fmt(A.eng)}</b><span>ปฏิสัมพันธ์รวม (ไลก์ คอมเมนต์ แชร์)</span></div><div class="kpi"><b>${A.rate.toFixed(1)}%</b><span>Engagement rate</span></div><div class="kpi"><b>${fmt(A.clk)}</b><span>คลิกรวม</span></div><div class="kpi"><b>${fmt(A.fol)}</b><span>ผู้ติดตามใหม่รวม</span></div></div>
  <div class="grid two"><div class="card"><h3>Reach และ Engagement rate ต่อโพสต์</h3><canvas id="c1"></canvas></div><div class="card"><h3>สัดส่วนปฏิสัมพันธ์</h3><canvas id="c2"></canvas></div></div>
- <div class="card tw" style="margin-top:14px"><table><tr><th>คอนเทนต์</th><th>ประเภท</th><th>แพลตฟอร์ม</th><th>วันที่</th><th>Reach</th><th>ไลก์</th><th>คอมเมนต์</th><th>แชร์</th><th>คลิก</th><th>Eng.</th><th></th></tr>
- ${[...E].sort((a,b)=>(b.c.date||'').localeCompare(a.c.date||'')).map(e=>`<tr><td>${esc(e.c.title)}</td><td>${tyName(e.c.type)||'-'}</td><td><span class="pic">${ic(e.pf,18)}</span> ${e.pf}</td><td>${e.c.date||'-'}</td><td>${fmt(num(e.s.reach))}</td><td>${fmt(num(e.s.likes))}</td><td>${fmt(num(e.s.cmt))}</td><td>${fmt(num(e.s.shr))}</td><td>${fmt(num(e.s.clk))}</td><td><b>${rateOf(e.s).toFixed(1)}%</b></td><td><button class="btn sm ghost" onclick="fsel=${e.c.id};render();scrollTo(0,0)">แก้ไขผล</button></td></tr>`).join('')||'<tr><td colspan=11>ยังไม่มีผลตอบรับตามตัวกรองนี้</td></tr>'}</table></div>`}
-window.after_feedback=()=>{if(fsel)drawFb();const E=entries(pfv,tpv),A=agg(E);
+ <div class="card tw" style="margin-top:14px"><table><tr><th>คอนเทนต์</th><th>ประเภท</th><th>แพลตฟอร์ม</th><th>วันที่</th><th>Reach</th><th>ไลก์</th><th>คอมเมนต์</th><th>แชร์</th><th>คลิก</th><th>ผู้ติดตามใหม่</th><th>Eng.</th><th></th></tr>
+ ${[...E].sort((a,b)=>(b.c.date||'').localeCompare(a.c.date||'')).map(e=>`<tr><td>${esc(e.c.title)}</td><td>${tyName(e.c.type)||'-'}</td><td><span class="pic">${ic(e.pf,18)}</span> ${e.pf}</td><td>${e.c.date||'-'}</td><td>${fmt(num(e.s.reach))}</td><td>${fmt(num(e.s.likes))}</td><td>${fmt(num(e.s.cmt))}</td><td>${fmt(num(e.s.shr))}</td><td>${fmt(num(e.s.clk))}</td><td>${fmt(num(e.s.fol))}</td><td><b>${rateOf(e.s).toFixed(1)}%</b></td><td><button class="btn sm ghost" onclick="fsel=${e.c.id};render();scrollTo(0,0)">แก้ไขผล</button></td></tr>`).join('')||'<tr><td colspan=12>ยังไม่มีผลตอบรับตามตัวกรองนี้</td></tr>'}</table></div>`}
+window.after_feedback=()=>{if(fsel)drawFb();const E=entries(pfv,tpv,am),A=agg(E);
  charts.push(new Chart($('#c1'),{type:'bar',data:{labels:E.map(e=>short(e.c.title)+(pfv==='all'?' ('+e.pf+')':'')),datasets:[{label:'Reach',data:E.map(e=>num(e.s.reach)),backgroundColor:'#FFCC00',borderRadius:6,yAxisID:'y'},{type:'line',label:'Engagement rate %',data:E.map(e=>+rateOf(e.s).toFixed(2)),borderColor:'#F94D12',backgroundColor:'#F94D12',tension:.3,yAxisID:'y1'}]},options:{scales:{y:{beginAtZero:true},y1:{position:'right',beginAtZero:true,grid:{display:false}}}}}));
  charts.push(new Chart($('#c2'),{type:'doughnut',data:{labels:['ไลก์','คอมเมนต์','แชร์'],datasets:[{data:[A.likes,A.cmt,A.shr],backgroundColor:['#FFCC00','#ff8a3d','#F94D12']}]}}))};
 
 /* ============ ข้อมูลเชิงลึก (รวมสถานะคอนเทนต์และผลแยกประเภท) ============ */
 function weekdays(E){const w=[...Array(7)].map(()=>({reach:0,eng:0}));E.forEach(e=>{if(!e.c.date)return;const d=new Date(e.c.date).getDay();w[d].reach+=num(e.s.reach);w[d].eng+=engOf(e.s)});return w}
-const byType=()=>CTY.map(([k,l])=>[l,agg(entries(pfv,'all').filter(e=>e.c.type===k))]);
-function chartPlatform(id){const A=PF.map(p=>agg(entries(p,tpv)));
+const byType=()=>CTY.map(([k,l])=>[l,agg(entries(pfv,'all',am).filter(e=>e.c.type===k))]);
+function chartPlatform(id){const A=PF.map(p=>agg(entries(p,tpv,am)));
  charts.push(new Chart($('#'+id),{type:'bar',data:{labels:PF,datasets:[{label:'Reach',data:A.map(a=>a.reach),backgroundColor:'#FFCC00',borderRadius:6},{label:'ปฏิสัมพันธ์ (ไลก์+คอมเมนต์+แชร์)',data:A.map(a=>a.eng),backgroundColor:'#F94D12',borderRadius:6}]},options:{scales:{y:{beginAtZero:true}}}}))}
 function ins(){
- const E=entries(pfv,tpv),A=agg(E),out=[],nm=pfv==='all'?'ทุกแพลตฟอร์ม':pfv;
+ const E=entries(pfv,tpv,am),A=agg(E),out=[],nm=pfv==='all'?'ทุกแพลตฟอร์ม':pfv;
  if(E.length){
-  if(pfv==='all'){const by=PF.map(p=>[p,agg(entries(p,tpv))]).filter(x=>x[1].reach);
+  if(pfv==='all'){const by=PF.map(p=>[p,agg(entries(p,tpv,am))]).filter(x=>x[1].reach);
    if(by.length>1){const r=[...by].sort((a,b)=>b[1].rate-a[1].rate),c=[...by].sort((a,b)=>b[1].reach-a[1].reach);
     out.push(`คนมีส่วนร่วมสูงสุดบน <b>${r[0][0]}</b> (${r[0][1].rate.toFixed(1)}%) ส่วน <b>${c[0][0]}</b> เข้าถึงคนได้มากที่สุด (${fmt(c[0][1].reach)} คน)`)}}
   const bt=byType().filter(x=>x[1].reach);
@@ -597,17 +600,18 @@ function ins(){
   const bd=weekdays(E).map((w,i)=>[i,w.reach?w.eng/w.reach*100:0,w.reach]).filter(x=>x[2]).sort((a,b)=>b[1]-a[1])[0];
   if(bd)out.push(`วันที่โพสต์แล้วได้ผลดีที่สุดคือ <b>วัน${DW[bd[0]]}</b> (Engagement rate ${bd[1].toFixed(1)}%)`);
   out.push(`Reach รวม ${fmt(A.reach)} คน คลิกรวม ${fmt(A.clk)} ครั้ง (CTR ${A.reach?(A.clk/A.reach*100).toFixed(1):0}%)`);
+  if(A.fol){const bf=[...E].sort((a,b)=>num(b.s.fol)-num(a.s.fol))[0];out.push(`ผู้ติดตามใหม่รวม <b>${fmt(A.fol)}</b> คน${bf&&num(bf.s.fol)?` มากที่สุดจาก <b>${esc(bf.c.title)}</b> บน ${bf.pf} (${fmt(num(bf.s.fol))} คน)`:''}`)}
   const k=[['ไลก์',A.likes],['คอมเมนต์',A.cmt],['แชร์',A.shr]].sort((a,b)=>b[1]-a[1]);
   if(A.eng)out.push(`ปฏิสัมพันธ์ส่วนใหญ่มาจาก<b>${k[0][0]}</b> (${Math.round(k[0][1]/A.eng*100)}%) ส่วนแชร์คิดเป็น ${Math.round(A.shr/A.eng*100)}%`);
- }else out.push(`ยังไม่มีผลตอบรับของ ${nm} ไปที่เมนู "ผลตอบรับ" แล้วเลือกโปรเจกต์ที่โพสต์แล้วเพื่อกรอกตัวเลข`);
+ }else out.push(`ยังไม่มีผลตอบรับของ ${nm}${am==='all'?'':' ในเดือน '+mLong(am)} ไปที่เมนู "ผลตอบรับ" แล้วเลือกโปรเจกต์ที่โพสต์แล้วเพื่อกรอกตัวเลข`);
  const C=S.contents,T=S.tasks,done=T.filter(t=>t.status==='done').length;
- out.push(`คอนเทนต์ทั้งหมด ${C.length} ชิ้น ยังไม่ระบุประเภท ${C.filter(c=>!c.type).length} ชิ้น และยังไม่กำหนดวันโพสต์ ${C.filter(c=>!c.date&&c.status!=='posted').length} ชิ้น`);
+ out.push(`คอนเทนต์ทั้งหมดในระบบ (ทุกเดือน) ${C.length} ชิ้น ยังไม่ระบุประเภท ${C.filter(c=>!c.type).length} ชิ้น และยังไม่กำหนดวันโพสต์ ${C.filter(c=>!c.date&&c.status!=='posted').length} ชิ้น`);
  out.push(`ทีมทำงานเสร็จ <b>${T.length?Math.round(done/T.length*100):0}%</b> (${done}/${T.length} งาน) เลยกำหนด ${T.filter(late).length} งาน`);
- return head('ข้อมูลเชิงลึก','สรุปอัตโนมัติจากผลตอบรับ เลือกดูทีละแพลตฟอร์มหรือประเภทได้')+pfTabs()+out.map(o=>`<div class="ins">${o}</div>`).join('')+
+ return head('ข้อมูลเชิงลึก','สรุปอัตโนมัติจากผลตอบรับ เลือกดูเป็นรายเดือน แพลตฟอร์ม หรือประเภทได้ (ปุ่ม "ทุกเดือน" คือภาพรวมทั้งหมด)')+monthTabs()+pfTabs()+out.map(o=>`<div class="ins">${o}</div>`).join('')+
  `<div class="grid two" style="margin-top:14px"><div class="card"><h3>เปรียบเทียบแต่ละแพลตฟอร์ม</h3><canvas id="c1"></canvas></div><div class="card"><h3>Engagement rate แยกตามวันที่โพสต์ (${nm})</h3><canvas id="c2"></canvas></div></div>
  <div class="grid two" style="margin-top:14px"><div class="card"><h3>Engagement rate แยกตามประเภทคอนเทนต์ (${nm})</h3><canvas id="c3"></canvas></div></div>`}
 window.after_ins=()=>{chartPlatform('c1');
- const w=weekdays(entries(pfv,tpv));
+ const w=weekdays(entries(pfv,tpv,am));
  charts.push(new Chart($('#c2'),{type:'bar',data:{labels:DW,datasets:[{label:'Engagement rate %',data:w.map(x=>x.reach?+(x.eng/x.reach*100).toFixed(2):0),backgroundColor:'#F94D12',borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}}));
  const bt=byType();
  charts.push(new Chart($('#c3'),{type:'bar',data:{labels:bt.map(x=>x[0]),datasets:[{label:'Engagement rate %',data:bt.map(x=>+x[1].rate.toFixed(2)),backgroundColor:'#F94D12',borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}}));
@@ -618,13 +622,13 @@ function popular(){
  const ms=[...new Set(entries('all','all').filter(e=>e.c.date).map(e=>monthKey(e.c)))].sort();if(pm!=='all'&&!ms.includes(pm))pm='all';
  const G={};entries(hpf,'all').filter(e=>pm==='all'||monthKey(e.c)===pm).forEach(e=>(G[e.c.id]=G[e.c.id]||{c:e.c,list:[]}).list.push(e));
  const R=Object.values(G).map(g=>({...g,a:agg(g.list)})).filter(g=>g.a[tm]>0).sort((x,y)=>y.a[tm]-x.a[tm]).slice(0,3);
- const M=[['eng','ยอดปฏิสัมพันธ์'],['reach','การเข้าถึง (Reach)'],['rate','Engagement rate']];
+ const M=[['eng','ยอดปฏิสัมพันธ์'],['reach','การเข้าถึง (Reach)'],['rate','Engagement rate'],['fol','ผู้ติดตามใหม่']];
  return `<h2 style="margin:28px 0 4px">คอนเทนต์ยอดนิยม 3 อันดับ${pm==='all'?'':' ประจำเดือน '+mLong(pm)}</h2><p class="sub" style="margin-bottom:12px">จัดอันดับจากผลตอบรับที่กรอกไว้ในเมนู "ผลตอบรับ" เลือกดูเป็นรายเดือนได้ (นับตามวันที่โพสต์ของคอนเทนต์)</p>
  <div class="mrow" role="group" aria-label="เลือกเดือนของคอนเทนต์ยอดนิยม"><button class="chip ${pm==='all'?'on':''}" onclick="pm='all';render()">ทุกเดือน</button>${ms.map(k=>`<button class="chip ${pm===k?'on':''}" onclick="pm='${k}';render()">${mLabel(k)}</button>`).join('')}</div>
  <div class="row" style="margin-bottom:12px"><button class="chip ${hpf==='all'?'on':''}" onclick="hpf='all';render()">ทุกแพลตฟอร์ม</button>${PF.map(p=>`<button class="chip ${hpf===p?'on':''}" onclick="hpf='${p}';render()"><span class="pic" style="vertical-align:middle">${ic(p,16)}</span> ${p}</button>`).join('')}</div>
  <div class="row" style="margin-bottom:16px"><span class="sub" style="margin:0">จัดอันดับตาม</span>${M.map(([k,l])=>`<button class="chip ${tm===k?'on':''}" onclick="tm='${k}';render()">${l}</button>`).join('')}</div>`+
  (R.length?`<div class="podium">${R.map((g,i)=>{const c=g.c,a=g.a;return`<button class="cc ${i?'':'first'}" onclick="openContent(${c.id})"><div class="ci">${c.img?`<img src="${c.img}" alt="">`:PLACEHOLDER}<span class="rk" aria-label="อันดับ ${i+1}">${i+1}</span></div><div class="cb"><div class="row tags">${c.type?`${ttag(c.type)}`:''}</div><b>${esc(c.title)}</b><p>${esc(c.cap)||'ยังไม่มีแคปชัน'}</p>
- <div class="mets"><div><b>${fmt(a.reach)}</b><span>Reach</span></div><div><b>${fmt(a.eng)}</b><span>ปฏิสัมพันธ์</span></div><div><b>${a.rate.toFixed(1)}%</b><span>Eng. rate</span></div></div>
+ <div class="mets"><div><b>${fmt(a.reach)}</b><span>Reach</span></div><div><b>${fmt(a.eng)}</b><span>ปฏิสัมพันธ์</span></div><div><b>${a.rate.toFixed(1)}%</b><span>Eng. rate</span></div><div><b>${fmt(a.fol)}</b><span>ผู้ติดตามใหม่</span></div></div>
  <div class="row" style="gap:12px">${g.list.map(e=>`<span class="pic">${ic(e.pf,16)}<small>${fmt(engOf(e.s))}</small></span>`).join('')}</div></div></button>`}).join('')}</div>`:
  '<div class="card"><p class="sub" style="margin:0">ยังไม่มีข้อมูลให้จัดอันดับ กรอกผลตอบรับที่เมนู "ผลตอบรับ" อย่างน้อยหนึ่งโปรเจกต์ก่อน</p></div>')}
 
@@ -701,7 +705,7 @@ if(LOGO_URL){const l=document.querySelector('link[rel=icon]');if(l)l.href=LOGO_U
  if(!configured)return authUI('login');
  sb.auth.onAuthStateChange(ev=>{
   if(ev==='PASSWORD_RECOVERY')setTimeout(newPw,300);
-  if(ev==='SIGNED_OUT'){ME=null;S={contents:[],tasks:[],notes:[]};PR=[];if(chan){sb.removeChannel(chan);chan=null}view='dash';mv=curMonth();seenSet=new Set();seenReady=false;$('#app').innerHTML='';authUI('login')}});
+  if(ev==='SIGNED_OUT'){ME=null;S={contents:[],tasks:[],notes:[]};PR=[];if(chan){sb.removeChannel(chan);chan=null}view='dash';mv=curMonth();am=curMonth();seenSet=new Set();seenReady=false;$('#app').innerHTML='';authUI('login')}});
  const {data:{session}}=await sb.auth.getSession();
  session?enter():authUI('login')})();
 </script>
