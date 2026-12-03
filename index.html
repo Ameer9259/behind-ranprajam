@@ -153,6 +153,7 @@ a.btn{text-decoration:none;display:inline-block}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .nnew{background:var(--ink);color:#fff;border-radius:99px;padding:0 8px;font-size:11px;margin-left:4px}
 .nlk{font-size:11px;font-weight:700;background:#ffffffa6;border-radius:99px;padding:0 8px;align-self:flex-start}
+.tcl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word;font-size:13px}
 </style>
 </head>
 <body>
@@ -200,7 +201,7 @@ const td=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYea
 const curMonth=()=>td().slice(0,7);
 const configured=!/YOUR-/.test(SUPABASE_URL+SUPABASE_KEY);
 const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-let S={contents:[],tasks:[],notes:[]},notesOk=true,nf='all',noteColor='yellow',seenSet=new Set(),seenReady=false,wg='type',pm='all',PR=[],ME=null,view='dash',calM=new Date(),charts=[],cf='all',mv=curMonth(),am=curMonth(),tpf='all',tpv='all',fsel=null,fTmp={},pfv='all',hpf='all',tm='eng',tmpImg='',tmpPfs=[],pendStory=[],tmpLinks=[],storyId=null,storyBack='dash',storyUrls=[],lbI=0,lbZ=1,chan=null,tmr=null;
+let S={contents:[],tasks:[],notes:[]},notesOk=true,nf='all',noteColor='yellow',seenSet=new Set(),seenReady=false,wg='type',wv='table',pm='all',PR=[],ME=null,view='dash',calM=new Date(),charts=[],cf='all',mv=curMonth(),am=curMonth(),tpf='all',tpv='all',fsel=null,fTmp={},pfv='all',hpf='all',tm='eng',tmpImg='',tmpPfs=[],pendStory=[],tmpLinks=[],storyId=null,storyBack='dash',storyUrls=[],lbI=0,lbZ=1,chan=null,tmr=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const isAdmin=()=>!!ME&&ME.role==='admin';
@@ -299,7 +300,7 @@ function pickImg(i){const f=i.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);tmpImg=c.toDataURL('image/jpeg',.72);prevImg()};im.onerror=()=>toast('เปิดรูปนี้ไม่ได้');im.src=r.result};r.readAsDataURL(f)}
 function drawPf(){$('#c_pfs').innerHTML=PF.map(p=>{const on=tmpPfs.includes(p);return`<button type="button" class="pfb ${on?'on':''}" aria-pressed="${on}" onclick="togglePf('${p}')">${ic(p,22)}<span style="margin:0 8px 0 7px">${p}</span>${on?'✓':''}</button>`}).join('')}
 function togglePf(p){tmpPfs=PF.filter(x=>x===p?!tmpPfs.includes(p):tmpPfs.includes(x));drawPf()}
-function collect(c){const v=i=>$('#'+i).value,was=c.status;Object.assign(c,{title:v('c_t'),cap:v('c_c'),note:v('c_n'),type:v('c_ty'),pfs:tmpPfs,date:v('c_d'),status:v('c_s'),img:tmpImg});delete c.pf;
+function collect(c){const v=i=>$('#'+i).value,was=c.status;Object.assign(c,{title:v('c_t'),cap:v('c_c'),note:v('c_n'),type:v('c_ty'),pfs:tmpPfs,shootDate:v('c_sd'),date:v('c_d'),status:v('c_s'),img:tmpImg});delete c.pf;
  if(c.status==='fix'&&was!=='fix'){c.fixAt=new Date().toISOString();c.rev=(c.rev||0)+1}else if(c.status!=='fix')delete c.fixAt;return c}
 function openContent(id,pre){
  const c=S.contents.find(x=>x.id===id)||{id:0,title:'',cap:'',img:'',type:'',pfs:[],stats:{},cm:[],links:[],story:[],date:'',status:pre||'idea',note:''};
@@ -314,6 +315,7 @@ function openContent(id,pre){
  <div><label>ลิงก์อ้างอิง (Reference)</label><div id="c_links" class="grid" style="gap:6px;justify-items:start"></div></div>
  <div><label>โพสต์ลงแพลตฟอร์ม (เลือกได้หลายรายการ)</label><div class="row" id="c_pfs" style="margin-top:4px"></div></div>
  <div class="row"><div style="flex:1;min-width:140px"><label>ประเภทคอนเทนต์</label><select id="c_ty" style="width:100%"><option value="">ยังไม่ระบุ</option>${CTY.map(([k,l])=>`<option value="${k}" ${c.type===k?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div style="flex:1;min-width:140px"><label>วันที่ถ่าย (ไม่บังคับ)</label><input type="date" id="c_sd" value="${esc(c.shootDate||'')}"></div>
  <div style="flex:1;min-width:140px"><label>วันที่โพสต์ (ไม่บังคับ)</label><input type="date" id="c_d" value="${c.date}"></div>
  <div style="flex:1;min-width:140px"><label>สถานะ</label><select id="c_s" style="width:100%">${CT.map(([k,l])=>`<option value="${k}" ${c.status===k?'selected':''}>${l}</option>`).join('')}</select></div></div>
  ${id?`<div><label>คอมเมนต์ (${c.cm.length})</label>${c.cm.map(m=>`<div class="cm"><small>${esc(m.a)}${m.r==='admin'?'<span class="rv">ผู้ตรวจ</span>':''}, ${esc(m.ts)}</small><br>${esc(m.t)}</div>`).join('')||'<p class="sub" style="margin:4px 0 8px">ยังไม่มีคอมเมนต์</p>'}<div class="row"><input id="cc_t" placeholder="เขียนคอมเมนต์ในชื่อ ${esc(ME.name)}" style="flex:1"><button class="btn sm" onclick="addCCm(${id})">ส่ง</button></div></div>`:'<p class="sub" style="margin:0">บันทึกคอนเทนต์ก่อน แล้วจะคอมเมนต์ได้ ส่วนผลตอบรับกรอกที่เมนู "ผลตอบรับ" หลังเปลี่ยนสถานะเป็นโพสต์แล้ว</p>'}
@@ -483,8 +485,9 @@ async function noteToContent(id){const n=S.notes.find(x=>x.id===id);if(!n)return
 const waitList=()=>S.contents.filter(c=>c.status==='wait');
 function navBadges(){const set=(id,n)=>{const e=$('#'+id);if(e)e.innerHTML=n?`<span class="badge">${n}</span>`:''};set('waitN',waitList().length);set('revN',S.contents.filter(c=>c.status==='review').length);set('fixN',S.contents.filter(c=>c.status==='fix').length);boardBadge()}
 const byDate=(a,b)=>(a.date||'9').localeCompare(b.date||'9');
+const byShoot=(a,b)=>(a.shootDate||'9').localeCompare(b.shootDate||'9')||byDate(a,b);
 function waitGroups(L){
- if(wg==='none')return[['คอนเทนต์รอถ่ายทั้งหมด',null,[...L].sort(byDate)]];
+ if(wg==='none')return[['คอนเทนต์รอถ่ายทั้งหมด',null,[...L].sort(byShoot)]];
  const G=new Map(),add=(k,label,color,c)=>{if(!G.has(k))G.set(k,{label,color,list:[]});G.get(k).list.push(c)};
  L.forEach(c=>{
   if(wg==='type')add(c.type||'~',c.type?tyName(c.type):'ยังไม่ระบุประเภท',tyColor(c.type),c);
@@ -492,21 +495,30 @@ function waitGroups(L){
   else add(c.date?monthKey(c):'~',c.date?mLong(monthKey(c)):'ยังไม่กำหนดวันโพสต์','#7a6a60',c)});
  const order=wg==='type'?[...CTY.map(x=>x[0]),'~']:wg==='pf'?[...PF,'~']:null;
  const keys=order?order.filter(k=>G.has(k)):[...G.keys()].sort((a,b)=>a==='~'?1:b==='~'?-1:a.localeCompare(b));
- return keys.map(k=>{const g=G.get(k);return[g.label,g.color,g.list.sort(byDate)]})}
+ return keys.map(k=>{const g=G.get(k);return[g.label,g.color,g.list.sort(byShoot)]})}
 const waitCard=c=>`<div class="wc"><div class="ci">${c.img?`<img src="${c.img}" alt="">`:PLACEHOLDER}</div><div class="wb">
- <div class="row tags">${c.type?ttag(c.type):''}<span class="tag">${c.date?'โพสต์ '+c.date:'ยังไม่กำหนดวันโพสต์'}</span></div>
+ <div class="row tags">${c.type?ttag(c.type):''}<span class="tag">${c.shootDate?'ถ่าย '+c.shootDate:'ยังไม่กำหนดวันถ่าย'}</span><span class="tag">${c.date?'โพสต์ '+c.date:'ยังไม่กำหนดวันโพสต์'}</span></div>
  <b style="font-size:16px">${esc(c.title)}</b>${pfIcons(c)}
  ${c.cap?`<p class="wcap">${esc(c.cap)}</p>`:''}
  ${c.note?`<div><label>ไอเดีย / โน้ตเพิ่มเติม</label><p class="wn">${esc(c.note)}</p></div>`:''}
  ${refBtns(c)}
  <div class="row" style="justify-content:space-between"><small style="color:var(--mut)">${c.cm.length} คอมเมนต์</small><div class="row"><button class="btn sm ghost" onclick="openContent(${c.id})">ดูรายละเอียด / แก้ไข</button><button class="btn sm" onclick="startShoot(${c.id})">เริ่มถ่ายทำ</button></div></div></div></div>`;
+function setShoot(id,v){const c=S.contents.find(x=>x.id===id);if(!c)return;c.shootDate=v;commit('contents',c,()=>toast(v?'บันทึกวันที่ถ่ายแล้ว':'ล้างวันที่ถ่ายแล้ว'))}
+function waitRow(c){const sd=c.shootDate||'',today=td();
+ return`<tr><td style="min-width:190px"><b>${esc(c.title)}</b>${c.type?`<div style="margin-top:4px">${ttag(c.type)}</div>`:''}</td>
+ <td style="min-width:150px"><input type="date" value="${esc(sd)}" aria-label="วันที่ถ่ายของ ${esc(c.title)}" onchange="setShoot(${c.id},this.value)" style="padding:5px 8px">${sd&&sd<today?'<div style="margin-top:4px"><span class="tag late">เลยกำหนดถ่าย</span></div>':sd===today?'<div style="margin-top:4px"><span class="tag hi">ถ่ายวันนี้</span></div>':''}</td>
+ <td>${c.date||'-'}</td><td>${pfIcons(c)}</td>
+ <td style="min-width:200px;max-width:280px"><span class="tcl">${esc(c.note)||'-'}</span></td>
+ <td style="min-width:140px">${refBtns(c)||'-'}</td>
+ <td><div class="row"><button class="btn sm ghost" onclick="openContent(${c.id})">รายละเอียด</button><button class="btn sm" onclick="startShoot(${c.id})">เริ่มถ่ายทำ</button></div></td></tr>`}
+const waitTable=list=>`<div class="card tw"><table><tr><th>คอนเทนต์</th><th>วันที่ถ่าย</th><th>วันที่โพสต์</th><th>แพลตฟอร์ม</th><th>ไอเดีย / โน้ตเพิ่มเติม</th><th>ลิงก์ / สตอรี่บอร์ด</th><th></th></tr>${list.map(waitRow).join('')}</table></div>`;
 function startShoot(id){const c=S.contents.find(x=>x.id===id);if(!c)return;c.status='shoot';commit('contents',c,()=>toast('ย้ายไปสถานะ "กำลังผลิต" แล้ว'))}
 function waitPage(){
- const L=waitList(),G=waitGroups(L);
- return head('คอนเทนต์รอถ่าย','รายละเอียดคอนเทนต์ที่เตรียมไว้และรอถ่ายทำ เมื่อเริ่มถ่ายกด "เริ่มถ่ายทำ" เพื่อย้ายไปสถานะกำลังผลิต',`<button class="btn" onclick="openContent(0,'wait')">+ เพิ่มคอนเทนต์รอถ่าย</button>`)+
- `<div class="row" style="margin-bottom:6px"><span class="sub" style="margin:0">แบ่งตาม</span><select aria-label="แบ่งกลุ่มตาม" onchange="wg=this.value;render()">${[['type','ประเภทคอนเทนต์'],['pf','แพลตฟอร์ม'],['month','เดือนที่จะโพสต์'],['none','ไม่แบ่ง']].map(([k,l])=>`<option value="${k}" ${wg===k?'selected':''}>${l}</option>`).join('')}</select><span class="sub" style="margin:0">ทั้งหมด ${L.length} รายการ</span></div>`+
+ const L=waitList(),G=waitGroups(L),noShoot=L.filter(c=>!c.shootDate).length;
+ return head('คอนเทนต์รอถ่าย','รายละเอียดคอนเทนต์ที่เตรียมไว้และรอถ่ายทำ กำหนดวันที่ถ่ายได้ในตาราง เมื่อเริ่มถ่ายกด "เริ่มถ่ายทำ" เพื่อย้ายไปสถานะกำลังผลิต',`<button class="btn" onclick="openContent(0,'wait')">+ เพิ่มคอนเทนต์รอถ่าย</button>`)+
+ `<div class="row" style="margin-bottom:6px"><span class="sub" style="margin:0">แบ่งตาม</span><select aria-label="แบ่งกลุ่มตาม" onchange="wg=this.value;render()">${[['type','ประเภทคอนเทนต์'],['pf','แพลตฟอร์ม'],['month','เดือนที่จะโพสต์'],['none','ไม่แบ่ง']].map(([k,l])=>`<option value="${k}" ${wg===k?'selected':''}>${l}</option>`).join('')}</select><span class="sub" style="margin:0">ทั้งหมด ${L.length} รายการ${noShoot?`, ยังไม่กำหนดวันถ่าย ${noShoot}`:''}</span><span class="row" style="margin-left:auto"><span class="sub" style="margin:0">รูปแบบ</span><button class="chip ${wv==='table'?'on':''}" onclick="wv='table';render()">ตาราง</button><button class="chip ${wv==='card'?'on':''}" onclick="wv='card';render()">การ์ด</button></span></div>`+
  (wg==='pf'&&L.length?'<p class="sub" style="margin:0;font-size:13px">คอนเทนต์ที่โพสต์หลายแพลตฟอร์มจะแสดงในทุกกลุ่มที่เกี่ยวข้อง</p>':'')+
- (L.length?G.map(([label,color,list])=>`<h3 class="wh">${color?`<i class="sw" style="background:${color}"></i>`:''}${esc(label)} <span class="tag">${list.length}</span></h3><div class="wgrid">${list.map(waitCard).join('')}</div>`).join(''):'<div class="card" style="margin-top:12px"><p class="sub" style="margin:0">ยังไม่มีคอนเทนต์รอถ่าย กด "+ เพิ่มคอนเทนต์รอถ่าย" หรือเปลี่ยนสถานะที่การ์ดคอนเทนต์เป็น "รอถ่ายทำ"</p></div>')}
+ (L.length?G.map(([label,color,list])=>`<h3 class="wh">${color?`<i class="sw" style="background:${color}"></i>`:''}${esc(label)} <span class="tag">${list.length}</span></h3>${wv==='table'?waitTable(list):`<div class="wgrid">${list.map(waitCard).join('')}</div>`}`).join(''):'<div class="card" style="margin-top:12px"><p class="sub" style="margin:0">ยังไม่มีคอนเทนต์รอถ่าย กด "+ เพิ่มคอนเทนต์รอถ่าย" หรือเปลี่ยนสถานะที่การ์ดคอนเทนต์เป็น "รอถ่ายทำ"</p></div>')}
 
 /* ============ ส่งแก้ไข (ผู้ตรวจส่งกลับ -> แก้เสร็จส่งตรวจใหม่ วนจนพร้อมโพสต์) ============ */
 const fixList=()=>S.contents.filter(c=>c.status==='fix').sort((a,b)=>(b.fixAt||'').localeCompare(a.fixAt||''));
